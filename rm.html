@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+	<meta charset="utf-8">
+	<title>Request Maker</title>
+	<link rel="stylesheet" type="text/css" href="rm.css">
+</head>
+
+<body>
+
+	<div data-widget="notebook" id="tabs">
+
+		<section data-title="Request">
+
+			<div id="XHRStatus">
+				<div></div>
+			</div>
+			<output id="HTTPStatusText"></output>
+
+			<form id="request">
+				<button type="button" id="method">GET</button>
+				<input type="url" placeholder="URL" required id="url" />
+				<button id="send-btn">Send</button>
+				<button type="button" id="copy-curl-btn" title="Copy as cURL">📋</button>
+			</form>
+
+			<div id="capture-meta">
+				<span id="capture-type-badge"></span>
+				<span id="capture-status-badge"></span>
+				<span id="capture-ts-badge"></span>
+				<span id="capture-notice"></span>
+			</div>
+
+			<div id="bookmark-bar">
+				<select id="bookmark-select">
+					<option value="">— Load bookmark —</option>
+				</select>
+				<button type="button" id="bookmark-save-btn">★ Save</button>
+				<button type="button" id="bookmark-delete-btn" style="display:none">🗑</button>
+				<button type="button" id="import-curl-btn" title="Paste cURL command">Import cURL</button>
+			</div>
+
+			<div id="curl-import-modal" class="rm-modal" hidden>
+				<div class="rm-modal-box">
+					<div class="rm-modal-title">Import from cURL</div>
+					<textarea id="curl-import-input" spellcheck="false"
+						placeholder="Paste a curl command here…"></textarea>
+					<div class="rm-modal-actions">
+						<button type="button" id="curl-import-cancel">Cancel</button>
+						<button type="button" id="curl-import-apply">Import</button>
+					</div>
+				</div>
+			</div>
+
+			<div id="repeat-bar">
+				<label>Repeat:</label>
+				<input type="number" id="repeat-n" value="1" min="1" max="100">
+				<span>× &nbsp;Delay:</span>
+				<input type="number" id="repeat-delay" value="500" min="0" max="60000">
+				<span>ms</span>
+				<span id="repeat-progress"></span>
+				<span class="repeat-sep">|</span>
+				<label>Before send:</label>
+				<input type="number" id="send-delay" value="0" min="0" max="30000">
+				<span>ms</span>
+			</div>
+
+			<div data-widget="split">
+				<section>
+
+					<div data-widget="table" id="requestheaders">
+						<div data-widget="table-head">
+							<div>Header</div>
+							<div>Content</div>
+						</div>
+						<div data-widget="table-body"></div>
+					</div>
+
+					<form id="headeradder">
+						<input placeholder="header" spellcheck="false" id="headeradder_header" />
+						<input placeholder="content" spellcheck="false" id="headeradder_content" />
+						<button id="headeradder_button">+</button>
+					</form>
+
+				</section>
+				<section>
+
+					<div data-widget="table" id="requestdata">
+						<div data-widget="table-head">
+							<div>Name</div>
+							<div>Value</div>
+						</div>
+						<div data-widget="table-body"></div>
+					</div>
+
+					<form id="dataadder">
+						<input placeholder="name" spellcheck="false" id="dataadder_name" />
+						<input placeholder="value" spellcheck="false" id="dataadder_value" />
+						<button id="dataadder_button">+</button>
+					</form>
+
+				</section>
+			</div>
+
+		</section>
+
+		<section data-title="WS Frames" data-flags="disabled" id="ws-frames-section">
+			<div class="title">WebSocket Frames</div>
+			<div id="ws-frames-list"></div>
+			<div id="ws-send-bar">
+				<input type="text" id="ws-message-input" placeholder="Message to send over this WebSocket..."
+					spellcheck="false">
+				<button type="button" id="ws-send-btn">Send</button>
+			</div>
+		</section>
+
+		<section data-title="Response headers" data-flags="disabled">
+			<div class="title">Response headers</div>
+			<pre id="response-headers-pre"></pre>
+		</section>
+
+		<section data-title="Document" data-flags="disabled">
+			<div id="title">
+				<img id="doc-favicon" src="images/16.png" alt="">
+				<span id="doc-title">about:blank</span>
+				<input type="checkbox" id="js">
+				<label for="js">Allow JavaScript</label>
+			</div>
+			<iframe sandbox id="document"></iframe>
+		</section>
+
+		<section data-title="Source code" data-flags="disabled">
+			<div id="source-title-bar">
+				<span id="resp-ct-badge"></span>
+				<button type="button" class="resp-btn active" id="resp-raw-btn">Raw</button>
+				<button type="button" class="resp-btn" id="resp-decode-btn">Decoded</button>
+				<button type="button" class="resp-btn" id="resp-json-btn">JSON</button>
+			</div>
+			<pre id="response-body-pre"></pre>
+		</section>
+
+		<section data-title="Options">
+			<label class="theme-toggle">
+				<input type="checkbox" id="darkMode" />
+				<span class="switch-track"></span>
+				Dark mode
+			</label>
+			<details>
+				<summary>What's that then?</summary>
+				Switches between light and dark color scheme for this page. Your preference is saved and restored on
+				next open.
+			</details>
+			<label class="theme-toggle">
+				<input type="checkbox" id="tabAutoFocus" />
+				<span class="switch-track"></span>
+				Tab auto focus
+			</label>
+			<details>
+				<summary>What's that then?</summary>
+				Ticking the above box makes the Document (or Source code when the forementioned is N/A) tab focus
+				automatically
+				when request data has been successfully received, i.e. after clicking the Send button. Leaving the box
+				unchecked makes the Request tab stay focused.
+			</details>
+			<label class="theme-toggle">
+				<input type="checkbox" id="hideTabs" />
+				<span class="switch-track"></span>
+				Hide tabs by default
+			</label>
+			<details>
+				<summary>Wut?</summary>
+				Yeah. Hit refresh to see the effect.
+			</details>
+			<label class="theme-toggle">
+				<input type="checkbox" id="allowJavaScript" />
+				<span class="switch-track"></span>
+				Allow JavaScript by default
+			</label>
+			<details>
+				<summary>Huh... Where?</summary>
+				In the document that's rendered inside the Document tab of course. You can also enable and disable
+				scripting
+				directly from the Document tab itself but when you refresh the page or open a new one, it will reset
+				back to the
+				state specified here. Note that not all scripts will work as they should: the same origin policy
+				prevents XHR
+				(with the obvious exception of cross-origin XHR) and the script will not have access to cookies.
+			</details>
+			<label class="theme-toggle">
+				<input type="checkbox" id="disableRequestLogging" />
+				<span class="switch-track"></span>
+				Disable request logging
+			</label>
+			<details>
+				<summary>Why would I do that?</summary>
+				If you don't need the log all that often, it might make sense. That way you don't have to see the
+				annoying icon
+				on every page.
+			</details>
+			<label class="theme-toggle">
+				<input type="checkbox" id="useDefaultScrollbarInLog" />
+				<span class="switch-track"></span>
+				Use the browser's default scrollbar in the log
+			</label>
+			<details>
+				<summary>Umm... Why?</summary>
+				If you don't, for instance, have a scroll wheel in your mouse, the wider default scrollbar would
+				probably be easier
+				to use.
+			</details>
+
+			<div class="env-section-title">Environment Variables</div>
+			<p class="env-hint">Use <code>{{name}}</code> in URL and headers</p>
+			<div id="env-var-list"></div>
+			<form id="env-var-adder">
+				<input id="env-name-input" placeholder="name (e.g. base_url)" spellcheck="false">
+				<input id="env-value-input" placeholder="value" spellcheck="false">
+				<button type="submit">+</button>
+			</form>
+
+		</section>
+
+	</div>
+
+	<button type="button" id="hider">&lt;&lt; Hide</button>
+
+	<script type="text/javascript" src="rm.js"></script>
+</body>
+
+</html>

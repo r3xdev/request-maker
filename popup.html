@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html>
+	
+<head>
+	<meta charset="utf-8">
+	<title></title>
+	<style type="text/css">
+		* {
+			margin: 0;
+			padding: 0;
+			border: none;
+			outline: none;
+			font: -webkit-small-control;
+			-webkit-user-select: none;
+			box-sizing: border-box;
+		}
+
+		html {
+			width: 400px;
+			height: 600px;
+			overflow: hidden;
+		}
+
+		#log-empty-state {
+			display: none;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			text-align: center;
+			padding: 32px 24px;
+			color: #888;
+			gap: 10px;
+			min-height: 200px;
+		}
+		#log-empty-state.visible { display: flex; }
+		#log-empty-state .empty-icon { font-size: 40px; opacity: 0.5; }
+		#log-empty-state h3 { font-size: 14px; font-weight: 700; color: #555; margin: 0; }
+		#log-empty-state p { font-size: 12px; line-height: 1.5; max-width: 280px; margin: 0; }
+		#log-empty-state a { color: #1a73e8; text-decoration: none; }
+		#log-empty-state a:hover { text-decoration: underline; }
+		#log-empty-state .empty-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; justify-content: center; }
+		#log-empty-state .empty-btn {
+			height: 28px; padding: 0 12px; border: solid 1px #CCC; border-radius: 4px;
+			background: #fff; font-size: 11px; cursor: pointer; color: #333;
+		}
+		#log-empty-state .empty-btn:hover { background: #f0f0f0; }
+
+		#onboarding-banner {
+			display: none;
+			padding: 10px 12px;
+			background: linear-gradient(135deg, #e8f0fe 0%, #f8f9ff 100%);
+			border-bottom: solid 1px #c5d4f5;
+			font-size: 11px;
+			line-height: 1.5;
+			color: #333;
+		}
+		#onboarding-banner.visible { display: block; }
+		#onboarding-banner strong { display: block; margin-bottom: 4px; font-size: 12px; }
+		#onboarding-banner ol { margin: 6px 0 8px 18px; padding: 0; }
+		#onboarding-banner button {
+			height: 22px; padding: 0 10px; border: solid 1px #1a73e8; border-radius: 4px;
+			background: #1a73e8; color: #fff; font-size: 11px; cursor: pointer;
+		}
+		html.dark-mode #log-empty-state h3 { color: #ccc; }
+		html.dark-mode #log-empty-state { color: #888; }
+		html.dark-mode #log-empty-state .empty-btn { background: #2a2a2a; color: #ccc; border-color: #444; }
+		html.dark-mode #onboarding-banner { background: #1a2744; border-color: #333; color: #ccc; }
+
+		#log-monitor-hint { display: none; }
+
+		.popup-size-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 11px; }
+		.popup-size-row select {
+			flex: 1; height: 26px; border: solid 1px #CCC; border-radius: 4px;
+			font-size: 11px; background: #fff;
+		}
+
+		body {
+			height: 100%;
+			display: flex;
+			flex-direction: column;
+		}
+
+		#panel-log {
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+			overflow: hidden;
+			min-height: 0;
+		}
+
+		
+		#tabbar {
+			display: flex;
+			align-items: center;
+			height: 32px;
+			flex-shrink: 0;
+			background: #F7F7F7;
+			border-bottom: solid 1px #DDD;
+			padding: 0 6px;
+			gap: 2px;
+		}
+
+		.tab-btn {
+			height: 100%;
+			padding: 0 14px;
+			font-size: 12px;
+			font-weight: 600;
+			color: #888;
+			cursor: pointer;
+			background: transparent;
+			border-bottom: 2px solid transparent;
+			margin-bottom: -1px;
+		}
+
+		.tab-btn:hover { color: #333; }
+
+		.tab-btn.active {
+			color: #1a73e8;
+			border-bottom-color: #1a73e8;
+		}
+
+		.tabbar-end {
+			margin-left: auto;
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			flex-shrink: 0;
+		}
+
+		#count-badge {
+			background: #1a73e8;
+			color: #fff;
+			border-radius: 10px;
+			padding: 1px 7px;
+			font-size: 11px;
+			font-weight: 600;
+			min-width: 20px;
+			text-align: center;
+			display: none;
+		}
+
+		#btn-open-log-tab {
+			width: 26px;
+			height: 22px;
+			padding: 0;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			border: solid 1px #CCC;
+			border-radius: 4px;
+			background: #fff;
+			cursor: pointer;
+			color: #555;
+		}
+		#btn-open-log-tab:hover { background: #f0f0f0; }
+		#btn-open-log-tab svg { display: block; }
+
+		
+		html.log-detached:not(.rm-log-tab) #tabbar .tab-btn[data-panel="log"],
+		html.log-detached:not(.rm-log-tab) #panel-log {
+			display: none !important;
+		}
+
+		
+		#filter {
+			display: block;
+			width: 100%;
+			height: 24px;
+			padding: 2px 5px;
+			border: solid 1px #BBB;
+			border-bottom: none;
+			-webkit-user-select: text;
+			-webkit-appearance: none;
+		}
+
+		#scroller {
+			flex: 1;
+			min-height: 0;
+			border: solid 1px #BBB;
+			overflow-y: auto;
+			overflow-x: hidden;
+			padding-right: 4px;
+			box-sizing: border-box;
+			-webkit-box-shadow: inset 0 5px 5px -5px #DDD, inset 0 -5px 5px -5px #DDD;
+		}
+
+		#noScripts {
+			display: none;
+			height: 24px;
+			padding: 2px 5px;
+			border: solid 1px #BBB;
+			border-top: none;
+			background: #FFF;
+			white-space: nowrap;
+			line-height: 20px;
+			cursor: default;
+			overflow: hidden;
+		}
+
+		#noScripts::before {
+			content: url(images/jsdisabled.png);
+			display: inline-block;
+			height: 1em;
+			margin: -2px 2px;
+			vertical-align: text-top;
+		}
+
+		#clear {
+			width: 100%;
+			height: 24px;
+			padding: 2px 5px;
+			border: solid 1px #BBB;
+			border-top: none;
+			background: #FFF;
+			white-space: nowrap;
+			line-height: 20px;
+			cursor: pointer;
+		}
+
+		#clear:hover { background: rgba(0,0,0,0.04); }
+
+		#scroller table {
+			border-spacing: 0;
+			table-layout: fixed;
+			width: 100%;
+		}
+
+		tr { white-space: nowrap; cursor: pointer; }
+		tr:hover { background: rgba(0,0,0,0.04); }
+
+		td { height: 20px; padding: 2px 5px; }
+
+		col.col-pin { width: 18px; }
+		col.col-type { width: 50px; }
+		col.col-method { width: 44px; }
+		col.col-dot { width: 14px; }
+		col.col-code { width: 36px; }
+		col.col-time { width: 36px; }
+		col.col-size { width: 48px; }
+		col.col-dur { width: 44px; }
+		col.col-act { width: 14px; }
+
+		
+		td.td-url {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			padding-right: 4px;
+		}
+
+		td:not(.td-url) { text-align: start; }
+
+		:not(:first-child)>td { border-top: solid 1px rgba(0,0,0,0.06); }
+		td:not(:first-child) { border-left: solid 1px rgba(0,0,0,0.06); }
+
+		
+		td.td-status { width: 12px; min-width: 12px; padding: 2px; text-align: center; vertical-align: middle; }
+		td.td-status::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: transparent; vertical-align: middle; }
+		td.td-status.s2xx::before { background: #1e8e3e; }
+		td.td-status.s3xx::before { background: #1a73e8; }
+		td.td-status.s4xx::before { background: #e8a800; }
+		td.td-status.s5xx::before { background: #c5221f; }
+		td.td-status.s0::before   { background: #9aa0a6; }
+		td.td-status.s101::before { background: #9334e6; }
+
+		td.td-status-code.s2xx { color: #1e8e3e; font-weight: 700; }
+		td.td-status-code.s3xx { color: #1a73e8; font-weight: 600; }
+		td.td-status-code.s4xx { color: #b06000; font-weight: 700; }
+		td.td-status-code.s5xx { color: #c5221f; font-weight: 700; }
+		td.td-status-code.s0   { color: #9aa0a6; font-weight: 600; }
+		td.td-status-code.s101 { color: #9334e6; font-weight: 600; }
+
+		
+		td.td-icon { border-left: none; padding: 0; min-width: 14px; width: 14px;
+					font-size: 10px; color: transparent; line-height: 20px; }
+		tr:hover > td.td-icon { color: #AAA; }
+		td.td-icon:hover { color: #333 !important; background: rgba(0,0,0,0.06); }
+		td.td-newtab { border-left: none; padding: 0; min-width: 11px; }
+		tr:hover>td.td-newtab { background: url(images/newtab.png) no-repeat; }
+		td.td-newtab:hover { background-image: url(images/newtab.hover.png) !important; }
+
+		
+		td.td-pin { border-left: none; padding: 0; min-width: 14px; width: 14px;
+					font-size: 10px; color: transparent; line-height: 20px; }
+		tr:hover > td.td-pin { color: #CCC; }
+		td.td-pin:hover { color: #888 !important; }
+		tr.row-pinned > td.td-pin { color: #e8710a !important; }
+
+		
+		#log-head tr { cursor: default; }
+		#log-head tr:hover { background: transparent; }
+		#log-head th {
+			position: sticky; top: 0; z-index: 1;
+			background: #fff;
+			height: 18px; padding: 1px 5px;
+			font-size: 10px; font-weight: 700; color: #999;
+			text-transform: uppercase; letter-spacing: 0.4px;
+			border-bottom: solid 1px #DDD;
+			white-space: nowrap; -webkit-user-select: none;
+		}
+		#log-head th[data-sort-col] { cursor: pointer; }
+		#log-head th[data-sort-col]:hover { color: #555; }
+		#log-head th[data-sort-dir="asc"]::after  { content: ' ▲'; font-size: 8px; }
+		#log-head th[data-sort-dir="desc"]::after { content: ' ▼'; font-size: 8px; }
+		#log-head th.th-pin, #log-head th.th-act { padding: 0; }
+		#log-head th.th-dot { padding: 0; text-align: center; font-size: 9px; color: #ccc; cursor: pointer; }
+		#log-head th.th-code { text-align: center; padding: 0 2px; }
+		#log-head th.th-size,
+		#log-head th.th-time,
+		#log-head th.th-dur { text-align: right; padding-right: 4px; }
+		td.td-status-code { text-align: center; }
+		#bulk-all { display: block; width: 12px; height: 12px; margin: auto; cursor: pointer; }
+
+		
+		td.td-size { font-size: 10px; color: #888; text-align: right; padding-right: 4px; white-space: nowrap; }
+		td.td-status-code { font-size: 10px; color: #666; text-align: center; padding: 0 2px; white-space: nowrap; overflow: hidden; }
+		td.td-time { font-size: 10px; color: #999; text-align: right; padding-right: 4px; white-space: nowrap; }
+		td.td-dur { font-size: 10px; color: #888; text-align: right; padding-right: 4px; white-space: nowrap; }
+		tr.row-has-note > td.td-url { font-style: italic; }
+		.detail-note-input { width: 100%; margin: 4px 0 8px; padding: 6px 8px; border: solid 1px #CCC; border-radius: 4px; font: 11px monospace; resize: vertical; -webkit-user-select: text; box-sizing: border-box; }
+		.detail-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+		.detail-copy-curl-btn,
+		.detail-replay-btn {
+			height: 24px;
+			padding: 0 12px;
+			border: solid 1px #CCC;
+			border-radius: 4px;
+			background: #fff;
+			cursor: pointer;
+			font-size: 11px;
+			color: #333;
+		}
+		.detail-copy-curl-btn:hover,
+		.detail-replay-btn:hover { background: #f0f0f0; }
+
+		
+		tr.detail-row > td { padding: 0; border-top: solid 1px #DDD !important; }
+		.detail-panel { padding: 8px 10px 10px; font-size: 11px; line-height: 1.6; -webkit-user-select: text; background: #F8F9FF; white-space: normal; }
+		.detail-url { font-family: monospace; font-size: 11px; word-break: break-all; color: #1a73e8; margin-bottom: 5px; }
+		.detail-meta { color: #555; margin-bottom: 6px; }
+		.detail-meta span { margin-right: 12px; white-space: nowrap; }
+		.detail-section { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #999; letter-spacing: 0.4px; margin: 6px 0 2px; }
+		.detail-kv { font-family: monospace; font-size: 11px; max-height: 80px; overflow-y: auto; background: #EBEBEB; border-radius: 3px; padding: 4px 6px; }
+		.detail-kv-row { display: flex; gap: 4px; }
+		.kv-name { color: #444; flex-shrink: 0; }
+		.kv-colon { color: #aaa; flex-shrink: 0; }
+		.kv-val { color: #222; word-break: break-all; }
+		.detail-open-btn {
+			height: 24px;
+			padding: 0 12px;
+			border: solid 1px #CCC;
+			border-radius: 4px;
+			background: #fff;
+			cursor: pointer;
+			font-size: 11px;
+			color: #1a73e8;
+		}
+		.detail-open-btn:hover { background: #e8f0fe; border-color: #1a73e8; }
+
+		
+		#preset-bar { display: none; padding: 4px 6px; gap: 4px; flex-wrap: wrap; border-bottom: solid 1px #DDD; align-items: center; background: #FAFAFA; }
+		#preset-bar.visible { display: flex; }
+		.preset-chip { height: 22px; padding: 0 6px 0 8px; border: solid 1px #BBB; border-radius: 11px; background: #fff; font-size: 11px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+		.preset-chip:hover { background: #f0f0f0; }
+		.preset-chip.save-preset { border-style: dashed; color: #1a73e8; border-color: #1a73e8; background: transparent; padding: 0 8px; }
+		.preset-chip .preset-del { font-size: 12px; line-height: 1; color: #bbb; padding: 0 0 0 2px; background: none; border: none; cursor: pointer; }
+		.preset-chip .preset-del:hover { color: #c62828; }
+
+		
+		#bulk-bar { display: none; padding: 4px 8px; border-bottom: solid 1px #c5d4f5; font-size: 11px; align-items: center; gap: 6px; background: #e8f0fe; }
+		#bulk-bar.visible { display: flex; }
+		#bulk-count { font-weight: 700; color: #1a56c4; flex: 1; }
+		.bulk-act-btn { height: 22px; padding: 0 10px; border: solid 1px #CCC; border-radius: 4px; background: #fff; cursor: pointer; font-size: 11px; }
+		.bulk-act-btn.danger { border-color: #ef9a9a; color: #c62828; }
+		.bulk-act-btn:hover { background: #f5f5f5; }
+		td.td-type-gql { color: #7b1fa2; font-weight: 600; }
+		.detail-gql-body {
+			margin: 0 0 8px; padding: 8px; max-height: 220px; overflow: auto;
+			background: #f8f4fc; border: solid 1px #e1bee7; border-radius: 4px;
+			font-size: 11px; white-space: pre-wrap; word-break: break-word;
+		}
+		.rm-modal {
+			display: flex; position: fixed; inset: 0; z-index: 20000;
+			background: rgba(0,0,0,.35); align-items: center; justify-content: center;
+		}
+		.rm-modal[hidden] { display: none !important; }
+		.rm-modal-box {
+			background: #fff; border-radius: 8px; box-shadow: 0 8px 32px rgba(0,0,0,.2);
+			max-width: 96vw; max-height: 90vh; display: flex; flex-direction: column;
+		}
+		.rm-modal-title {
+			padding: 10px 14px; font-weight: 700; font-size: 13px;
+			border-bottom: solid 1px #e0e0e0; display: flex; align-items: center; justify-content: space-between;
+		}
+		.rm-modal-body { padding: 12px 14px; overflow: auto; flex: 1; font-size: 12px; }
+		.rm-modal-footer { padding: 10px 14px; border-top: solid 1px #e0e0e0; display: flex; gap: 8px; justify-content: flex-end; }
+		.rm-modal-close { border: none; background: none; cursor: pointer; font-size: 18px; color: #888; line-height: 1; }
+		#diff-modal .rm-modal-box { width: min(720px, 96vw); }
+		.diff-block { margin-bottom: 12px; border: solid 1px #e8e8e8; border-radius: 6px; overflow: hidden; }
+		.diff-block.diff-changed { border-color: #ffe082; }
+		.diff-block-title { padding: 4px 8px; background: #f5f5f5; font-weight: 600; font-size: 11px; }
+		.diff-side { display: flex; gap: 6px; padding: 6px 8px; border-top: solid 1px #eee; }
+		.diff-side pre { margin: 0; flex: 1; font-size: 10px; white-space: pre-wrap; word-break: break-all; max-height: 120px; overflow: auto; }
+		.diff-label { font-weight: 700; color: #888; flex-shrink: 0; width: 14px; }
+		#replay-modal .rm-modal-box { width: min(400px, 96vw); }
+		.replay-field label {
+			display: block; font-size: 11px; color: #666; margin-top: 8px;
+		}
+		.replay-field:first-child label { margin-top: 0; }
+		.replay-body-warning {
+			margin: 8px 0 0; padding: 8px 10px; font-size: 11px; line-height: 1.4;
+			color: #b06000; background: #fff8e6; border: 1px solid #f0d090; border-radius: 4px;
+		}
+		.detail-capture-warn {
+			margin: 8px 0 0; padding: 6px 8px; font-size: 11px; color: #b06000;
+			background: #fff8e6; border-radius: 4px;
+		}
+		.kv-auto-header .kv-name { color: #888; font-style: italic; }
+		#replay-auth-mode,
+		#replay-custom-header {
+			width: 100%; box-sizing: border-box; margin-top: 6px;
+			font-size: 12px; height: 28px; padding: 0 8px;
+			border: solid 1px #CCC; border-radius: 4px;
+			background: #fff; color: #333;
+		}
+		.rm-modal-btn {
+			height: 26px; padding: 0 14px;
+			border: solid 1px #CCC; border-radius: 4px;
+			background: #fff; cursor: pointer;
+			font-size: 12px; color: #333;
+		}
+		.rm-modal-btn:hover { background: #f0f0f0; }
+		.rm-modal-btn.primary {
+			background: #1a73e8; border-color: #1a73e8; color: #fff;
+		}
+		.rm-modal-btn.primary:hover { background: #1558b8; border-color: #1558b8; }
+		.export-scope-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+		.export-scope-row select { flex: 1; height: 28px; font-size: 12px; }
+		
+		tr.row-sel > td { background: rgba(26,115,232,0.10) !important; }
+
+		
+		tr.row-s2xx { background: rgba(52,168,83,.08); }
+		tr.row-s3xx { background: rgba(26,115,232,.06); }
+		tr.row-s4xx { background: rgba(232,168,0,.10); }
+		tr.row-s5xx { background: rgba(197,34,31,.09); }
+		tr.row-s0   { background: rgba(154,160,166,.08); }
+		tr.row-s101 { background: rgba(147,52,230,.06); }
+
+		
+		#ctx-menu {
+			display: none; position: fixed; z-index: 10000;
+			background: #fff; border: solid 1px #ddd;
+			border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.16);
+			min-width: 180px; padding: 4px 0; font-size: 12px;
+		}
+		.ctx-item {
+			display: block; width: 100%; padding: 7px 14px;
+			cursor: pointer; white-space: nowrap; background: none;
+			border: none; text-align: left; font-size: 12px; color: #333;
+		}
+		.ctx-item:hover { background: #f0f0f0; }
+		html.dark-mode #ctx-menu { background: #2d2d2d; border-color: #444; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+		html.dark-mode .ctx-item { color: #ccc; }
+		html.dark-mode .ctx-item:hover { background: #383838; }
+		html.dark-mode tr.row-s2xx { background: rgba(52,168,83,.10); }
+		html.dark-mode tr.row-s4xx { background: rgba(197,34,31,.14); }
+		html.dark-mode tr.row-s5xx { background: rgba(230,81,0,.14); }
+		html.dark-mode tr.row-s3xx { background: rgba(26,115,232,.12); }
+		html.dark-mode tr.row-s0 { background: rgba(150,150,150,.10); }
+		html.dark-mode tr.row-s101 { background: rgba(147,52,230,.10); }
+		html.dark-mode td.td-status.s3xx::before { background: #64b5f6; }
+		html.dark-mode td.td-status.s4xx::before { background: #ffb74d; }
+		html.dark-mode td.td-status.s0::before { background: #888; }
+		html.dark-mode td.td-status-code.s2xx { color: #81c784; }
+		html.dark-mode td.td-status-code.s3xx { color: #64b5f6; }
+		html.dark-mode td.td-status-code.s4xx { color: #ffb74d; }
+		html.dark-mode td.td-status-code.s5xx { color: #e57373; }
+		html.dark-mode td.td-type-gql { color: #ce93d8; }
+		html.dark-mode .detail-gql-body { background: #2a1f33; border-color: #5e3d6e; color: #ddd; }
+		html.dark-mode .rm-modal-box { background: #2d2d2d; color: #ddd; }
+		html.dark-mode .rm-modal-title, html.dark-mode .rm-modal-footer { border-color: #444; }
+		html.dark-mode .rm-modal-close { color: #aaa; }
+		html.dark-mode .rm-modal-close:hover { color: #fff; }
+		html.dark-mode .replay-field label { color: #aaa; }
+		html.dark-mode #replay-auth-mode,
+		html.dark-mode #replay-custom-header {
+			background: #2a2a2a; color: #ddd; border-color: #555;
+		}
+		html.dark-mode #replay-auth-mode { color-scheme: dark; }
+		html.dark-mode .replay-body-warning,
+		html.dark-mode .detail-capture-warn {
+			color: #e8c070; background: #3a3020; border-color: #6a5530;
+		}
+		html.dark-mode .rm-modal-btn {
+			background: #2d2d2d; color: #ccc; border-color: #555;
+		}
+		html.dark-mode .rm-modal-btn:hover { background: #383838; }
+		html.dark-mode .rm-modal-btn.primary {
+			background: #1a73e8; border-color: #1a73e8; color: #fff;
+		}
+		html.dark-mode .rm-modal-btn.primary:hover { background: #1558b8; border-color: #1558b8; }
+		html.dark-mode .diff-block { border-color: #444; }
+		html.dark-mode .diff-block-title { background: #383838; }
+
+		
+		#panel-control {
+			display: none;
+			padding: 10px;
+			flex: 1;
+			overflow-y: auto;
+		}
+
+		#app-footer {
+			margin-top: 14px;
+			padding-top: 10px;
+			border-top: solid 1px #EBEBEB;
+			display: flex;
+			align-items: center;
+			gap: 5px;
+			font-size: 11px;
+			color: #BBB;
+		}
+
+		#app-footer-link {
+			color: #1a73e8;
+			text-decoration: none;
+			font-weight: 600;
+		}
+
+		#app-footer-link:hover { text-decoration: underline; }
+
+		#app-footer-ver {
+			margin-left: auto;
+			color: #CCC;
+			font-size: 10px;
+		}
+
+		html.dark-mode #app-footer { border-top-color: #2e2e2e; color: #555; }
+		html.dark-mode #app-footer-link { color: #7baaf7; }
+		html.dark-mode #app-footer-ver { color: #444; }
+
+		#pause-btn {
+			display: block;
+			width: 100%;
+			height: 36px;
+			border-radius: 4px;
+			font-size: 13px;
+			font-weight: 700;
+			cursor: pointer;
+			background: #34a853;
+			color: #fff;
+			letter-spacing: 0.2px;
+		}
+
+		#pause-btn:hover { opacity: 0.88; }
+		#pause-btn.paused { background: #e8710a; }
+
+		.section-label {
+			font-size: 10px;
+			font-weight: 700;
+			color: #999;
+			text-transform: uppercase;
+			letter-spacing: 0.6px;
+			margin: 10px 0 5px;
+		}
+
+		
+		.stats-grid {
+			display: grid;
+			grid-template-columns: repeat(3, 1fr);
+			gap: 6px;
+		}
+
+		.stat-box {
+			background: #F5F5F5;
+			border: solid 1px #EBEBEB;
+			border-radius: 5px;
+			text-align: center;
+			padding: 8px 4px 6px;
+		}
+
+		.stat-num {
+			font-size: 20px;
+			font-weight: 700;
+			color: #333;
+			line-height: 1;
+			margin-bottom: 4px;
+		}
+
+		.stat-num.xhr   { color: #7c4dbd; }
+		.stat-num.fetch { color: #0288d1; }
+		.stat-num.form  { color: #1a73e8; }
+
+		.stat-label { font-size: 10px; color: #888; }
+
+		
+		.qf-row { display: flex; gap: 0; border-bottom: solid 1px #DDD; }
+		.qf-btn {
+			flex: 1;
+			height: 26px;
+			border-radius: 0;
+			font-size: 11px;
+			font-weight: 600;
+			cursor: pointer;
+			background: #F7F7F7;
+			color: #666;
+			border: none;
+			border-right: solid 1px #DDD;
+		}
+		.qf-btn:last-child { border-right: none; }
+		.qf-btn:hover { background: #EEEEEE; }
+		.qf-btn.active { background: #fff; color: #1a73e8; box-shadow: inset 0 -2px 0 #1a73e8; }
+
+		
+		.action-row { display: flex; flex-wrap: wrap; gap: 6px; }
+		.action-row:not(:last-child) { margin-bottom: 6px; }
+		.action-row .action-btn { flex: 1 1 calc(33.333% - 6px); min-width: 0; }
+
+		.action-btn {
+			flex: 1;
+			height: 30px;
+			border-radius: 4px;
+			font-size: 12px;
+			cursor: pointer;
+			background: #fff;
+			color: #333;
+			border: solid 1px #CCC;
+		}
+
+		.action-btn:hover { background: #F5F5F5; }
+
+		
+		@keyframes row-flash {
+			0%   { background: #c2d7ff; }
+			100% { background: transparent; }
+		}
+		tr.row-new { animation: row-flash 1.5s ease-out; }
+
+		
+		html.dark-mode,
+		html.dark-mode body { background: #1e1e1e; color: #e0e0e0; }
+		html.dark-mode #filter { background: #2d2d2d; color: #ddd; border-color: #444; }
+		html.dark-mode #filter::selection { background: #264f78; color: #fff; }
+		html.dark-mode #filter::-webkit-search-cancel-button { filter: invert(1); }
+		html.dark-mode #scroller { border-color: #444; -webkit-box-shadow: none; }
+		html.dark-mode tr:hover { background: rgba(255,255,255,0.06) !important; }
+		html.dark-mode :not(:first-child)>td { border-top-color: rgba(255,255,255,0.08); }
+		html.dark-mode td:not(:first-child) { border-left-color: rgba(255,255,255,0.08); }
+		html.dark-mode tr::after { border-top-color: rgba(255,255,255,0.08); }
+		html.dark-mode td.td-icon { color: transparent; }
+		html.dark-mode tr:hover > td.td-icon { color: #555; }
+		html.dark-mode td.td-icon:hover { color: #bbb !important; background: rgba(255,255,255,0.08); }
+		html.dark-mode #log-head th { background: #1e1e1e; color: #555; border-bottom-color: #333; }
+		html.dark-mode #log-head th[data-sort-col]:hover { color: #999; }
+		html.dark-mode #noScripts { background: #2a2a2a; border-color: #444; color: #bbb; }
+		html.dark-mode #clear { background: #2a2a2a; border-color: #444; color: #bbb; }
+		html.dark-mode #clear:hover { background: rgba(255,255,255,0.06); }
+		html.dark-mode #tabbar { background: #252525; border-bottom-color: #444; }
+		html.dark-mode .tab-btn { color: #777; }
+		html.dark-mode .tab-btn:hover { color: #ccc; }
+		html.dark-mode .tab-btn.active { color: #7baaf7; border-bottom-color: #7baaf7; }
+		html.dark-mode #btn-open-log-tab { background: #2d2d2d; color: #bbb; border-color: #444; }
+		html.dark-mode #btn-open-log-tab:hover { background: #383838; }
+		html.dark-mode .stat-box { background: #2a2a2a; border-color: #383838; }
+		html.dark-mode .stat-num { color: #ddd; }
+		html.dark-mode .section-label { color: #555; }
+		html.dark-mode .qf-row { border-bottom-color: #333; }
+		html.dark-mode .qf-btn { background: #252525; color: #777; border-right-color: #333; }
+		html.dark-mode .qf-btn:hover { background: #2d2d2d; }
+		html.dark-mode .qf-btn.active { background: #1e1e1e; color: #7baaf7; box-shadow: inset 0 -2px 0 #7baaf7; }
+		html.dark-mode .action-btn { background: #2d2d2d; color: #bbb; border-color: #444; }
+		html.dark-mode .action-btn:hover { background: #383838; }
+		html.dark-mode td.td-status.s2xx::before { background: #81c784; }
+		html.dark-mode td.td-status.s4xx::before { background: #e57373; }
+		html.dark-mode td.td-status.s5xx::before { background: #ffb74d; }
+		html.dark-mode tr.row-new { animation-name: row-flash-dark; }
+		@keyframes row-flash-dark {
+			0%   { background: #1e3a5f; }
+			100% { background: transparent; }
+		}
+
+		html.dark-mode tr.detail-row > td { border-top-color: #333 !important; }
+		html.dark-mode .detail-panel { background: #1e1e2e; }
+		html.dark-mode .detail-url { color: #7baaf7; }
+		html.dark-mode .detail-meta { color: #888; }
+		html.dark-mode .detail-kv { background: #161622; }
+		html.dark-mode .kv-name { color: #aaa; }
+		html.dark-mode .kv-val { color: #ccc; }
+		html.dark-mode .detail-open-btn { background: #2d2d2d; color: #7baaf7; border-color: #444; }
+		html.dark-mode .detail-open-btn:hover { background: #1a2744; border-color: #7baaf7; }
+		html.dark-mode #preset-bar { background: #252525; border-bottom-color: #333; }
+		html.dark-mode .preset-chip { background: #2d2d2d; color: #bbb; border-color: #444; }
+		html.dark-mode .preset-chip:hover { background: #383838; }
+		html.dark-mode .preset-chip.save-preset { color: #7baaf7; border-color: #7baaf7; background: transparent; }
+		html.dark-mode .preset-chip .preset-del { color: #555; }
+		html.dark-mode #bulk-bar { background: #1a2744; border-bottom-color: #263a5e; }
+		html.dark-mode #bulk-count { color: #7baaf7; }
+		html.dark-mode .bulk-act-btn { background: #2d2d2d; color: #bbb; border-color: #444; }
+		html.dark-mode .bulk-act-btn:hover { background: #383838; }
+		html.dark-mode tr.row-sel > td { background: rgba(26,115,232,0.18) !important; }
+		html.dark-mode td.td-size { color: #555; }
+		html.dark-mode td.td-time,
+		html.dark-mode td.td-dur,
+		html.dark-mode td.td-status-code { color: #666; }
+		html.dark-mode .detail-note-input { background: #1e1e1e; color: #ddd; border-color: #444; }
+		html.dark-mode .detail-copy-curl-btn,
+		html.dark-mode .detail-replay-btn { background: #2a2a2a; color: #ccc; border-color: #444; }
+		html.dark-mode .detail-copy-curl-btn:hover,
+		html.dark-mode .detail-replay-btn:hover { background: #383838; }
+		html.dark-mode #log-head th.th-dot { color: #444; }
+
+		#blacklist-bars { display: flex; }
+
+		#blacklist-bar {
+			flex: 1;
+			font-size: 11px;
+			padding: 3px 8px;
+			background: #fce8e6;
+			color: #c0392b;
+			border-bottom: solid 1px #f5c6c2;
+		}
+		html.dark-mode #blacklist-bar { background: #3b1a18; color: #ef9a9a; border-bottom-color: #4e2320; }
+
+		
+		.blacklist-count {
+			font-size: 10px;
+			font-weight: 700;
+			background: #e53935;
+			color: #fff;
+			padding: 1px 6px;
+			border-radius: 8px;
+			display: none;
+			vertical-align: middle;
+		}
+		.blacklist-count.active { display: inline; }
+
+		#btn-blacklist-edit {
+			width: 100%;
+			height: 30px;
+			border-radius: 4px;
+			font-size: 12px;
+			cursor: pointer;
+			background: #fff;
+			color: #333;
+			border: solid 1px #CCC;
+			text-align: left;
+			padding: 0 10px;
+			display: flex;
+			align-items: center;
+			gap: 6px;
+		}
+		#btn-blacklist-edit:hover { background: #F5F5F5; }
+
+		
+		#blacklist-modal {
+			display: none;
+			position: fixed;
+			inset: 0;
+			z-index: 9999;
+		}
+		#blacklist-modal.open { display: flex; }
+		#blacklist-modal-box {
+			width: 100%;
+			height: 100%;
+			background: #fff;
+			display: flex;
+			flex-direction: column;
+			overflow: hidden;
+		}
+		#blacklist-modal-title {
+			padding: 8px 10px;
+			font-size: 13px;
+			font-weight: 700;
+			color: #333;
+			border-bottom: solid 1px #eee;
+			display: flex;
+			align-items: center;
+			gap: 8px;
+		}
+		#blacklist-modal-title span:not(#blacklist-modal-close) { flex: 1; }
+		#blacklist-textarea {
+			flex: 1;
+			margin: 8px;
+			resize: none;
+			font-family: monospace;
+			font-size: 12px;
+			padding: 8px;
+			border: solid 1px #ccc;
+			border-radius: 4px;
+			background: #fafafa;
+			color: #222;
+			outline: none;
+			line-height: 1.6;
+		}
+		#blacklist-textarea:focus { border-color: #1a73e8; background: #fff; }
+		#blacklist-modal-footer {
+			padding: 6px 8px 8px;
+			display: flex;
+			gap: 6px;
+			justify-content: flex-end;
+			border-top: solid 1px #eee;
+		}
+		#blacklist-modal-footer button {
+			height: 28px;
+			padding: 0 14px;
+			font-size: 12px;
+			border-radius: 4px;
+			cursor: pointer;
+		}
+		#blacklist-save { background: #1a73e8; color: #fff; border: none; }
+		#blacklist-save:hover { background: #1557b0; }
+		#blacklist-cancel { background: #fff; color: #555; border: solid 1px #ccc; }
+		#blacklist-cancel:hover { background: #f5f5f5; }
+
+		
+		html.dark-mode #btn-blacklist-edit { background: #2d2d2d; color: #bbb; border-color: #444; }
+		html.dark-mode #btn-blacklist-edit:hover { background: #383838; }
+		html.dark-mode #blacklist-modal-box { background: #1e1e1e; }
+		html.dark-mode #blacklist-modal-title { color: #ddd; border-bottom-color: #333; }
+		html.dark-mode #blacklist-modal-close:hover { color: #eee; }
+		html.dark-mode #blacklist-textarea { background: #1a1a1a; border-color: #444; color: #ddd; }
+		html.dark-mode #blacklist-textarea:focus { border-color: #7baaf7; background: #1a1a1a; }
+		html.dark-mode #blacklist-modal-footer { border-top-color: #333; }
+		html.dark-mode #blacklist-cancel { background: #2d2d2d; color: #aaa; border-color: #444; }
+		html.dark-mode #blacklist-cancel:hover { background: #383838; }
+
+		
+		#file-blacklist-bar {
+			flex: 1;
+			font-size: 11px;
+			padding: 3px 8px;
+			background: #fff3e0;
+			color: #e65100;
+			border-bottom: solid 1px #ffcc80;
+		}
+		html.dark-mode #file-blacklist-bar { background: #2e1d00; color: #ffab40; border-bottom-color: #3d2600; }
+
+		#btn-file-blacklist-edit {
+			width: 100%;
+			height: 30px;
+			border-radius: 4px;
+			font-size: 12px;
+			cursor: pointer;
+			background: #fff;
+			color: #333;
+			border: solid 1px #CCC;
+			text-align: left;
+			padding: 0 10px;
+			display: flex;
+			align-items: center;
+			gap: 6px;
+		}
+		#btn-file-blacklist-edit:hover { background: #F5F5F5; }
+		html.dark-mode #btn-file-blacklist-edit { background: #2d2d2d; color: #bbb; border-color: #444; }
+		html.dark-mode #btn-file-blacklist-edit:hover { background: #383838; }
+
+		#file-blacklist-modal {
+			display: none;
+			position: fixed;
+			inset: 0;
+			z-index: 9999;
+		}
+		#file-blacklist-modal.open { display: flex; }
+		#file-blacklist-modal-box {
+			width: 100%;
+			height: 100%;
+			background: #fff;
+			display: flex;
+			flex-direction: column;
+			overflow: hidden;
+		}
+		#file-blacklist-modal-title {
+			padding: 8px 10px;
+			font-size: 13px;
+			font-weight: 700;
+			color: #333;
+			border-bottom: solid 1px #eee;
+			display: flex;
+			align-items: center;
+			gap: 8px;
+		}
+		#file-blacklist-modal-title span { flex: 1; }
+		#file-blacklist-hint {
+			padding: 4px 8px 0;
+			font-size: 11px;
+			color: #888;
+			line-height: 1.5;
+		}
+		#file-blacklist-chips {
+			padding: 6px 8px 2px;
+			display: flex;
+			flex-wrap: wrap;
+			gap: 4px;
+		}
+		.fbl-chip {
+			height: 22px;
+			padding: 0 6px 0 8px;
+			border: solid 1px #e0a060;
+			border-radius: 11px;
+			background: #fff3e0;
+			color: #e65100;
+			font-size: 11px;
+			cursor: default;
+			white-space: nowrap;
+			display: inline-flex;
+			align-items: center;
+			gap: 3px;
+		}
+		.fbl-chip-del {
+			font-size: 12px;
+			line-height: 1;
+			color: #e0a060;
+			padding: 0 0 0 2px;
+			background: none;
+			border: none;
+			cursor: pointer;
+		}
+		.fbl-chip-del:hover { color: #bf360c; }
+		#file-blacklist-textarea {
+			flex: 1;
+			margin: 8px;
+			resize: none;
+			font-family: monospace;
+			font-size: 12px;
+			padding: 8px;
+			border: solid 1px #ccc;
+			border-radius: 4px;
+			background: #fafafa;
+			color: #222;
+			outline: none;
+			line-height: 1.6;
+		}
+		#file-blacklist-textarea:focus { border-color: #e65100; background: #fff; }
+		#file-blacklist-modal-footer {
+			padding: 6px 8px 8px;
+			display: flex;
+			gap: 6px;
+			justify-content: flex-end;
+			border-top: solid 1px #eee;
+		}
+		#file-blacklist-modal-footer button {
+			height: 28px;
+			padding: 0 14px;
+			font-size: 12px;
+			border-radius: 4px;
+			cursor: pointer;
+		}
+		#file-blacklist-save { background: #e65100; color: #fff; border: none; }
+		#file-blacklist-save:hover { background: #bf360c; }
+		#file-blacklist-cancel { background: #fff; color: #555; border: solid 1px #ccc; }
+		#file-blacklist-cancel:hover { background: #f5f5f5; }
+		html.dark-mode #file-blacklist-modal-box { background: #1e1e1e; }
+		html.dark-mode #file-blacklist-modal-title { color: #ddd; border-bottom-color: #333; }
+		html.dark-mode #file-blacklist-hint { color: #555; }
+		html.dark-mode .fbl-chip { background: #2e1d00; border-color: #5a3a10; color: #ffab40; }
+		html.dark-mode .fbl-chip-del { color: #5a3a10; }
+		html.dark-mode .fbl-chip-del:hover { color: #ff8a65; }
+		html.dark-mode #file-blacklist-textarea { background: #1a1a1a; border-color: #444; color: #ddd; }
+		html.dark-mode #file-blacklist-textarea:focus { border-color: #ffab40; background: #1a1a1a; }
+		html.dark-mode #file-blacklist-modal-footer { border-top-color: #333; }
+		html.dark-mode #file-blacklist-cancel { background: #2d2d2d; color: #aaa; border-color: #444; }
+		html.dark-mode #file-blacklist-cancel:hover { background: #383838; }
+
+	</style>
+	<link rel="stylesheet" href="log-page.css">
+	<script type="text/javascript" src="popup.js"></script>
+</head>
+<body>
+
+	<div id="tabbar">
+		<button class="tab-btn active" data-panel="log">Log</button>
+		<button class="tab-btn" data-panel="control">Control</button>
+		<div class="tabbar-end">
+			<span id="count-badge">0</span>
+			<button type="button" id="btn-open-log-tab" title="Open log in popup window" aria-label="Open log in popup window">
+				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<rect x="3" y="7" width="12" height="12" rx="1.5"></rect>
+					<rect x="9" y="3" width="12" height="12" rx="1.5"></rect>
+				</svg>
+			</button>
+			<span id="log-monitor-hint" title="Tab being monitored"></span>
+		</div>
+	</div>
+
+	<div id="panel-log">
+		<div id="onboarding-banner">
+			<strong>Welcome to Request Maker</strong>
+			<ol>
+				<li>Browse any website — requests are captured automatically</li>
+				<li>Click the extension icon to open this log</li>
+				<li>Click a row, then <em>Open in Request Maker</em> to edit &amp; replay (sends in the logged tab when opened from log)</li>
+				<li>Captured headers include browser-managed values (Cookie, Sec-*, etc.); Replay uses the same page context</li>
+			</ol>
+			<button type="button" id="onboarding-dismiss">Got it</button>
+		</div>
+		<div class="qf-row">
+			<button class="qf-btn active" data-filter="">All</button>
+			<button class="qf-btn" data-filter="type:XHR">XHR</button>
+			<button class="qf-btn" data-filter="type:Fetch">Fetch</button>
+			<button class="qf-btn" data-filter="type:Form">Form</button>
+			<button class="qf-btn" data-filter="method:POST">POST</button>
+			<button class="qf-btn" data-filter="graphql">GraphQL</button>
+			<button class="qf-btn" data-filter="status:4xx">4xx</button>
+		</div>
+		<input id="filter" type="search" placeholder="type:XHR method:POST status:4xx domain:api.com hasbody duration:&gt;100 graphql -word" spellcheck="false">
+		<div id="preset-bar"></div>
+		<div id="bulk-bar">
+			<span id="bulk-count">0 selected</span>
+			<button class="bulk-act-btn danger" id="bulk-delete">🗑 Delete</button>
+			<button class="bulk-act-btn" id="bulk-compare">⇄ Compare</button>
+			<button class="bulk-act-btn" id="bulk-export">⬇ Export</button>
+			<button class="bulk-act-btn" id="bulk-cancel">✕ Cancel</button>
+		</div>
+		<div id="blacklist-bars">
+			<div id="blacklist-bar" style="display:none">&#x26D4; <span id="blacklist-bar-count"></span> link(s) blocked</div>
+			<div id="file-blacklist-bar" style="display:none">&#x1F6AB; <span id="file-blacklist-bar-count"></span> ext blocked</div>
+		</div>
+		<div id="scroller">
+			<div id="log-empty-state">
+				<div class="empty-icon">📡</div>
+				<h3>No requests captured yet</h3>
+				<p id="empty-msg-default">Browse a page and trigger HTTP traffic (XHR, Fetch, forms). Use the test site to verify everything works.</p>
+				<p id="empty-msg-filter" style="display:none">No requests match your filter. Clear the filter or capture new traffic on this tab.</p>
+				<div class="empty-actions">
+					<button type="button" class="empty-btn" id="empty-open-test">Open test site</button>
+					<button type="button" class="empty-btn" id="empty-open-rm">Open Request Maker</button>
+				</div>
+			</div>
+			<table>
+				<colgroup>
+					<col class="col-pin">
+					<col class="col-type">
+					<col class="col-method">
+					<col class="col-dot">
+					<col class="col-code">
+					<col class="col-url">
+					<col class="col-time">
+					<col class="col-size">
+					<col class="col-dur">
+					<col class="col-act">
+					<col class="col-act">
+					<col class="col-act">
+					<col class="col-act">
+				</colgroup>
+				<thead id="log-head">
+					<tr>
+					<th class="th-pin"><input type="checkbox" id="bulk-all" title="Select all (bulk mode)"></th>
+					<th data-sort-col="type">Type</th>
+					<th data-sort-col="method">Method</th>
+					<th class="th-dot" data-sort-col="status" title="HTTP Status">●</th>
+					<th class="th-code" data-sort-col="status" title="Status code">Code</th>
+					<th class="th-url">URL</th>
+					<th class="th-time" data-sort-col="ts" title="When captured">When</th>
+					<th class="th-size" data-sort-col="size">Size</th>
+					<th class="th-dur" data-sort-col="duration" title="Duration">Time</th>
+					<th class="th-act" aria-hidden="true"></th>
+					<th class="th-act" aria-hidden="true"></th>
+					<th class="th-act" aria-hidden="true"></th>
+					<th class="th-act" aria-hidden="true"></th>
+					</tr>
+				</thead>
+				<tbody id="forms"></tbody>
+			</table>
+		</div>
+		<div id="noScripts">JavaScript is disabled. Requests from this page cannot be captured.</div>
+		<button id="clear" type="button">Clear</button>
+	</div>
+
+	<div id="panel-control">
+		<button id="pause-btn" type="button">⏸  Pause Capture</button>
+
+		<div class="section-label">Display</div>
+		<div class="popup-size-row">
+			<label for="popup-width-select">Popup width</label>
+			<select id="popup-width-select">
+				<option value="360">Narrow (360px)</option>
+				<option value="400" selected>Default (400px)</option>
+				<option value="480">Medium (480px)</option>
+				<option value="560">Wide (560px)</option>
+			</select>
+		</div>
+		<div class="section-label">Stats</div>
+		<div class="stats-grid">
+			<div class="stat-box">
+				<div class="stat-num" id="stat-total">0</div>
+				<div class="stat-label">Total</div>
+			</div>
+			<div class="stat-box">
+				<div class="stat-num xhr" id="stat-xhr">0</div>
+				<div class="stat-label">XHR</div>
+			</div>
+			<div class="stat-box">
+				<div class="stat-num fetch" id="stat-fetch">0</div>
+				<div class="stat-label">Fetch</div>
+			</div>
+			<div class="stat-box">
+				<div class="stat-num form" id="stat-form">0</div>
+				<div class="stat-label">Form</div>
+			</div>
+			<div class="stat-box">
+				<div class="stat-num sse" id="stat-sse">0</div>
+				<div class="stat-label">SSE</div>
+			</div>
+			<div class="stat-box">
+				<div class="stat-num ws" id="stat-ws">0</div>
+				<div class="stat-label">WS</div>
+			</div>
+		</div>
+		
+		<div class="section-label">Link Blacklist <span class="blacklist-count" id="blacklist-count"></span></div>
+		<button type="button" id="btn-blacklist-edit">&#x26D4; Blocked links &nbsp;<span class="blacklist-count" id="blacklist-count2"></span></button>
+
+		<div class="section-label">File Blacklist <span class="blacklist-count" id="file-blacklist-count"></span></div>
+		<button type="button" id="btn-file-blacklist-edit">&#x1F6AB; Blocked file types &nbsp;<span class="blacklist-count" id="file-blacklist-count2"></span></button>
+
+		<div class="section-label">Actions</div>
+		<div class="export-scope-row">
+			<label for="export-scope">Export scope</label>
+			<select id="export-scope" title="Which requests to include in exports">
+				<option value="auto">Auto (filtered if filter active)</option>
+				<option value="all">All captured</option>
+				<option value="filtered">Filtered only</option>
+				<option value="selected">Selected rows only</option>
+			</select>
+		</div>
+		<div class="action-row">
+			<button class="action-btn" id="btn-export">⬇ Export JSON</button>
+			<button class="action-btn" id="btn-export-postman">📦 Export Postman</button>
+			<button class="action-btn" id="btn-export-csv">📊 Export CSV</button>
+			<button class="action-btn" id="btn-export-har">💾 Export HAR</button>
+			<button class="action-btn" id="btn-import">📂 Import JSON</button>
+			<button class="action-btn" id="btn-import-har">🌐 Import HAR</button>
+		</div>
+		<div class="action-row">
+			<button class="action-btn" id="btn-open-rm">&#x1F517; Open RM</button>
+			<button class="action-btn" id="btn-clear-cache">&#x1F9F9; Clear Orphaned Cache</button>
+		</div>
+		<input type="file" id="import-file" accept=".json" style="display:none">
+		<input type="file" id="import-har-file" accept=".har,.json" style="display:none">
+
+		<div id="app-footer">
+			<a id="app-footer-link" href="https://github.com/r3xdev/request-maker" target="_blank">Request Maker Remake</a>
+			<span id="app-footer-by">by <a id="app-footer-link" href="https://github.com/r3xdev" target="_blank">r3xdev</a></span>
+			<span id="app-footer-ver">v 0.0.0.0</span>
+		</div>
+	</div>
+
+	<div id="ctx-menu">
+		<button class="ctx-item" id="ctx-add-blacklist">⛔ Add to blacklist</button>
+		<button class="ctx-item" id="ctx-copy-url">📋 Copy URL</button>
+		<button class="ctx-item" id="ctx-copy-curl">📋 Copy as cURL</button>
+		<button class="ctx-item" id="ctx-replay">↻ Replay…</button>
+		<button class="ctx-item" id="ctx-compare">⇄ Compare with selection</button>
+	</div>
+
+	<div id="diff-modal" class="rm-modal" hidden>
+		<div class="rm-modal-box">
+			<div class="rm-modal-title">
+				<span>Compare requests</span>
+				<button type="button" class="rm-modal-close" id="diff-modal-close" title="Close">×</button>
+			</div>
+			<div class="rm-modal-body" id="diff-modal-body"></div>
+		</div>
+	</div>
+
+	<div id="replay-modal" class="rm-modal" hidden>
+		<div class="rm-modal-box">
+			<div class="rm-modal-title">
+				<span>Replay request</span>
+				<button type="button" class="rm-modal-close" id="replay-modal-close" title="Close">×</button>
+			</div>
+			<div class="rm-modal-body">
+				<div class="replay-field">
+					<label for="replay-auth-mode">Credentials &amp; headers</label>
+					<select id="replay-auth-mode">
+						<option value="include">Include cookies + headers</option>
+						<option value="original">Original headers only (no cookies)</option>
+						<option value="omit">Omit credentials &amp; headers</option>
+						<option value="custom">Custom header only</option>
+					</select>
+				</div>
+				<p id="replay-body-warning" class="replay-body-warning" hidden></p>
+				<div class="replay-field">
+					<input id="replay-custom-header" type="text" placeholder="Header: value" style="display:none" spellcheck="false">
+				</div>
+			</div>
+			<div class="rm-modal-footer">
+				<button type="button" class="rm-modal-btn" id="replay-cancel">Cancel</button>
+				<button type="button" class="rm-modal-btn primary" id="replay-confirm">Replay</button>
+			</div>
+		</div>
+	</div>
+
+	<div id="blacklist-modal">
+		<div id="blacklist-modal-box">
+			<div id="blacklist-modal-title">
+				<span>&#x26D4; Link Blacklist</span>
+			</div>
+			<textarea id="blacklist-textarea" spellcheck="false" autocomplete="off" placeholder="google.com&#10;*.doubleclick.net&#10;ads.example.com&#10;google.com/path&#10;google.com/path2/sub&#10;#google.com/allowed-path"></textarea>
+			<div id="blacklist-modal-footer">
+				<button id="blacklist-cancel">Cancel</button>
+				<button id="blacklist-save">Save</button>
+			</div>
+		</div>
+	</div>
+
+	<div id="file-blacklist-modal">
+		<div id="file-blacklist-modal-box">
+			<div id="file-blacklist-modal-title">
+				<span>&#x1F6AB; File Blacklist</span>
+			</div>
+			<div id="file-blacklist-hint">One extension per line (without dot). Requests to URLs ending with these extensions will not be logged.</div>
+			<div id="file-blacklist-chips"></div>
+			<textarea id="file-blacklist-textarea" spellcheck="false" autocomplete="off" placeholder="jpg&#10;png&#10;gif&#10;svg&#10;js&#10;css&#10;woff2"></textarea>
+			<div id="file-blacklist-modal-footer">
+				<button id="file-blacklist-cancel">Cancel</button>
+				<button id="file-blacklist-save">Save</button>
+			</div>
+		</div>
+	</div>
+</body>
+
+</html>

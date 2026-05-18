@@ -1,0 +1,11 @@
+{
+  "status": "ok",
+  "source": "request-maker-test-site",
+  "description": "File ini digunakan untuk menguji XHR/Fetch ke URL relatif",
+  "items": [
+    { "id": 1, "name": "Alpha",   "value": 100 },
+    { "id": 2, "name": "Beta",    "value": 200 },
+    { "id": 3, "name": "Gamma",   "value": 300 }
+  ],
+  "ts": 0
+}

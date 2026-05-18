@@ -1,0 +1,38 @@
+{
+   "manifest_version": 3,
+   "name": "Request Maker Remake",
+   "version": "1.0.0",
+   "description": "A web request logger and editor for penetration testers, bug bounty hunters, and web developers.",
+   "permissions": ["tabs", "windows", "storage", "webRequest", "favicon"],
+   "background": {
+     "service_worker": "background.js"
+   },
+   "action": {
+     "default_icon": "images/pageAction.png",
+     "default_popup": "popup.html",
+     "default_title": "View logged requests..."
+   },
+   "content_scripts": [
+     {
+       "all_frames": true,
+       "js": ["injector.js"],
+       "matches": ["<all_urls>"],
+       "run_at": "document_start"
+     }
+   ],
+   "icons": {
+     "128": "images/128.png",
+     "16": "images/16.png",
+     "48": "images/48.png"
+   },
+   "options_page": "rm.html#options",
+   "incognito": "split",
+   "host_permissions": ["<all_urls>"],
+   "web_accessible_resources": [
+     {
+       "resources": ["catcher.js"],
+       "matches": ["<all_urls>"]
+     }
+   ]
+ }
+ 

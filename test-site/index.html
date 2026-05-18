@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Request Maker — Test Site</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>🛰 Request Maker — Test Site</h1>
+  <p>Halaman ini digunakan untuk menguji semua fitur <strong>Request Maker</strong> extension. Aktifkan extension, buka popup, lalu klik tombol-tombol di bawah.</p>
+  <div id="ext-status">
+    <span id="ext-dot"></span>
+    <span id="ext-label">Mengecek extension...</span>
+  </div>
+</header>
+
+<main>
+
+  <section class="card" id="sec-xhr">
+    <h2>📡 XMLHttpRequest (XHR)</h2>
+    <p>Test semua method HTTP via XHR serta berbagai jenis body.</p>
+    <div class="btn-grid">
+      <button type="button" data-test="xhr" data-method="GET" data-url="https://httpbin.org/get">GET</button>
+      <button type="button" data-test="xhr" data-method="POST" data-url="https://httpbin.org/post" data-ctype="application/json" data-body='{"test":"post","num":1}'>POST JSON</button>
+      <button type="button" data-test="xhr" data-method="POST" data-url="https://httpbin.org/post" data-ctype="application/x-www-form-urlencoded" data-body="username=admin&amp;password=secret">POST Form</button>
+      <button type="button" data-test="xhr" data-method="PUT" data-url="https://httpbin.org/put" data-ctype="application/json" data-body='{"update":true}'>PUT</button>
+      <button type="button" data-test="xhr" data-method="PATCH" data-url="https://httpbin.org/patch" data-ctype="application/json" data-body='{"patched":true}'>PATCH</button>
+      <button type="button" data-test="xhr" data-method="DELETE" data-url="https://httpbin.org/delete">DELETE</button>
+      <button type="button" data-test="xhr" data-method="HEAD" data-url="https://httpbin.org/get">HEAD</button>
+      <button type="button" data-test="xhr" data-method="OPTIONS" data-url="https://httpbin.org/get">OPTIONS</button>
+    </div>
+    <h3>XHR dengan custom headers</h3>
+    <div class="btn-grid">
+      <button type="button" data-test="xhrCustomHeaders">GET + Custom Headers</button>
+      <button type="button" data-test="xhrWithCookieHeader">GET + Authorization</button>
+      <button type="button" data-test="xhrMultipleHeaders">POST + Multiple Headers</button>
+    </div>
+    <h3>XHR ke URL relatif</h3>
+    <div class="btn-grid">
+      <button type="button" data-test="xhr" data-method="GET" data-url="data.json">GET data.json (relatif)</button>
+      <button type="button" data-test="xhr" data-method="GET" data-url="/test-site/data.json">GET /test-site/data.json</button>
+    </div>
+    <div class="log" id="log-xhr"></div>
+  </section>
+
+  <section class="card" id="sec-fetch">
+    <h2>🌐 Fetch API</h2>
+    <p>Test fetch dengan berbagai mode, body, dan credential.</p>
+    <div class="btn-grid">
+      <button type="button" data-test="fetch" data-method="GET" data-url="https://httpbin.org/get">GET</button>
+      <button type="button" data-test="fetch" data-method="POST" data-url="https://httpbin.org/post" data-fetch-mode="json">POST JSON</button>
+      <button type="button" data-test="fetch" data-method="POST" data-url="https://httpbin.org/post" data-fetch-mode="form">POST Form</button>
+      <button type="button" data-test="fetch" data-method="PUT" data-url="https://httpbin.org/put" data-fetch-mode="json-put">PUT</button>
+      <button type="button" data-test="fetch" data-method="PATCH" data-url="https://httpbin.org/patch" data-fetch-mode="json-patch">PATCH</button>
+      <button type="button" data-test="fetch" data-method="DELETE" data-url="https://httpbin.org/delete">DELETE</button>
+    </div>
+    <h3>Fetch dengan URL params &amp; headers</h3>
+    <div class="btn-grid">
+      <button type="button" data-test="fetch" data-method="GET" data-url="https://httpbin.org/get?q=test&amp;page=1">GET + Query Params</button>
+      <button type="button" data-test="fetchWithRequestObject">Fetch via Request object</button>
+      <button type="button" data-test="fetchWithCustomHeaders">GET + Custom Headers</button>
+      <button type="button" data-test="fetchWithFormData">POST FormData</button>
+      <button type="button" data-test="fetchWithBlob">POST Blob</button>
+    </div>
+    <h3>Fetch ke URL relatif</h3>
+    <div class="btn-grid">
+      <button type="button" data-test="fetch" data-method="GET" data-url="data.json">GET data.json (relatif)</button>
+    </div>
+    <div class="log" id="log-fetch"></div>
+  </section>
+
+  <section class="card" id="sec-ws">
+    <h2>🔌 WebSocket</h2>
+    <p>Connect ke echo server publik, kirim pesan, dan lihat CONNECT + SEND tercapture di extension.</p>
+    <div class="ws-controls">
+      <label>WS URL:
+        <input type="text" id="ws-url" value="wss://echo.websocket.org" style="width:280px">
+      </label>
+      <button type="button" id="ws-connect-btn" data-test="wsConnect">Connect</button>
+      <button type="button" id="ws-disconnect-btn" data-test="wsDisconnect" disabled>Disconnect</button>
+    </div>
+    <div class="ws-status" id="ws-status">Tidak terhubung</div>
+    <div class="btn-grid" style="margin-top:8px">
+      <button type="button" data-test="wsSendText" id="ws-send-text" disabled>Kirim Text</button>
+      <button type="button" data-test="wsSendJSON" id="ws-send-json" disabled>Kirim JSON</button>
+      <button type="button" data-test="wsSendBinary" id="ws-send-bin" disabled>Kirim Binary</button>
+      <button type="button" data-test="wsSendMultiple" id="ws-send-multi" disabled>Kirim 5x Berturut</button>
+    </div>
+    <div class="ws-input-row">
+      <input type="text" id="ws-custom-msg" placeholder="Custom message..." value='{"action":"ping","data":"hello"}'>
+      <button type="button" data-test="wsSendCustom" id="ws-send-custom" disabled>Kirim Custom</button>
+    </div>
+    <div class="log" id="log-ws"></div>
+  </section>
+
+  <section class="card" id="sec-beacon">
+    <h2>📌 navigator.sendBeacon</h2>
+    <p>Beacon biasa digunakan untuk analytics/tracking event. Extension harus men-capture ini.</p>
+    <div class="btn-grid">
+      <button type="button" data-test="beacon" data-beacon-type="string">Beacon String</button>
+      <button type="button" data-test="beacon" data-beacon-type="formdata">Beacon FormData</button>
+      <button type="button" data-test="beacon" data-beacon-type="blob">Beacon Blob JSON</button>
+      <button type="button" data-test="beacon" data-beacon-type="urlsearchparams">Beacon URLSearchParams</button>
+      <button type="button" data-test="beacon" data-beacon-type="empty">Beacon tanpa Body</button>
+    </div>
+    <div class="log" id="log-beacon"></div>
+  </section>
+
+  <section class="card" id="sec-sse">
+    <h2>📡 Server-Sent Events (SSE)</h2>
+    <p>Test capture <code>EventSource</code> connections and messages.</p>
+    <div class="btn-grid">
+      <button type="button" data-test="sse" data-url="https://httpbin.org/stream/3">SSE stream (httpbin)</button>
+      <button type="button" data-test="sseClose">Close SSE</button>
+    </div>
+    <div class="log" id="log-sse"></div>
+  </section>
+
+  <section class="card" id="sec-form">
+    <h2>📝 Form Submit</h2>
+    <p>Test capture form submission (native submit, JS <code>.submit()</code>, dan multipart).</p>
+
+    <h3>Form GET</h3>
+    <form id="form-get" action="https://httpbin.org/get" method="GET" target="form-frame">
+      <input name="q" value="request maker test" placeholder="query">
+      <input name="page" value="1" placeholder="page">
+      <button type="submit">Submit GET</button>
+    </form>
+
+    <h3>Form POST (urlencoded)</h3>
+    <form id="form-post" action="https://httpbin.org/post" method="POST" target="form-frame">
+      <input name="username" value="admin" placeholder="username">
+      <input name="password" value="s3cr3t" placeholder="password" type="password">
+      <select name="role">
+        <option value="user">user</option>
+        <option value="admin">admin</option>
+      </select>
+      <textarea name="bio">Test bio for request maker</textarea>
+      <button type="submit">Submit POST</button>
+      <button type="button" data-test="jsSubmitForm">JS .submit()</button>
+    </form>
+
+    <h3>Form POST (multipart)</h3>
+    <form id="form-multipart" action="https://httpbin.org/post" method="POST" enctype="multipart/form-data" target="form-frame">
+      <input name="name" value="test file upload" placeholder="name">
+      <input type="file" name="file">
+      <input type="checkbox" name="agree" value="yes" checked> <label>Setuju</label>
+      <button type="submit">Submit Multipart</button>
+    </form>
+
+    <iframe name="form-frame" style="width:100%;height:80px;border:1px solid #888;border-radius:4px;margin-top:6px;background:#fff"></iframe>
+    <div class="log" id="log-form"></div>
+  </section>
+
+  <section class="card" id="sec-concurrent">
+    <h2>⚡ Concurrent / Stress Test</h2>
+    <p>Kirim banyak request sekaligus dan lihat apakah extension bisa menangkap semua.</p>
+    <div class="btn-grid">
+      <button type="button" data-test="stress" data-n="5" data-mode="xhr">5x XHR Parallel</button>
+      <button type="button" data-test="stress" data-n="10" data-mode="xhr">10x XHR Parallel</button>
+      <button type="button" data-test="stress" data-n="5" data-mode="fetch">5x Fetch Parallel</button>
+      <button type="button" data-test="stress" data-n="10" data-mode="fetch">10x Fetch Parallel</button>
+      <button type="button" data-test="stress" data-n="5" data-mode="mixed">5x Mixed Parallel</button>
+    </div>
+    <div class="progress-bar"><div id="stress-bar"></div></div>
+    <div class="log" id="log-concurrent"></div>
+  </section>
+
+  <section class="card" id="sec-errors">
+    <h2>❌ Error &amp; Edge Cases</h2>
+    <p>Request yang gagal, CORS error, URL invalid — extension tetap harus mencatatnya.</p>
+    <div class="btn-grid">
+      <button type="button" data-test="xhr" data-method="GET" data-url="https://this-domain-definitely-does-not-exist-xyz.test/">XHR ke domain invalid</button>
+      <button type="button" data-test="fetch" data-method="GET" data-url="https://this-domain-definitely-does-not-exist-xyz.test/">Fetch ke domain invalid</button>
+      <button type="button" data-test="xhr" data-method="GET" data-url="https://httpbin.org/status/404">XHR 404</button>
+      <button type="button" data-test="xhr" data-method="GET" data-url="https://httpbin.org/status/500">XHR 500</button>
+      <button type="button" data-test="fetch" data-method="GET" data-url="https://httpbin.org/status/403">Fetch 403</button>
+      <button type="button" data-test="xhrAbortTest">XHR Abort</button>
+      <button type="button" data-test="fetchAbortTest">Fetch AbortController</button>
+    </div>
+    <div class="log" id="log-errors"></div>
+  </section>
+
+</main>
+
+<footer>
+  <p>Test site untuk <strong>Request Maker Remake</strong> Extension &mdash; buka <a href="../rm.html" target="_blank">rm.html</a> untuk kirim &amp; edit request.</p>
+</footer>
+
+<script src="test.js"></script>
+</body>
+</html>

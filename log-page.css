@@ -1,0 +1,42 @@
+
+html.rm-log-tab {
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+}
+
+html.rm-log-tab body {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 100vh !important;
+    max-width: none !important;
+}
+
+html.rm-log-tab #panel-log {
+    flex: 1;
+    min-height: 0;
+}
+
+html.rm-log-tab #panel-control {
+    display: none !important;
+}
+
+html.rm-log-tab #tabbar .tab-btn[data-panel="control"] {
+    display: none;
+}
+
+html.rm-log-tab #btn-open-log-tab {
+    display: none;
+}
+
+html.rm-log-tab #log-monitor-hint {
+    display: inline-block;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10px;
+    color: #666;
+    padding: 0 6px;
+}
