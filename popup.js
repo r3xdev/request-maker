@@ -80,7 +80,14 @@ function $(s) {
 }
 
 function openRmTab(form) {
-    chrome.tabs.create({ url: chrome.runtime.getURL('rm.html') + '?' + encodeStateParam(form) });
+    var payload = Object.assign({}, form);
+    chrome.storage.session.set({ rmPendingForm: payload }, function () {
+        if (chrome.runtime.lastError) {
+            chrome.tabs.create({ url: chrome.runtime.getURL('rm.html') + '?' + encodeStateParam(payload) });
+            return;
+        }
+        chrome.tabs.create({ url: chrome.runtime.getURL('rm.html?session=1') });
+    });
 }
 
 function buildLogViewUrl() {

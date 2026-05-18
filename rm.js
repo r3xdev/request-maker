@@ -363,6 +363,44 @@ function rmEl(id) {
     return document.getElementById(id);
 }
 
+function xhrProgressBar() {
+    var root = rmEl('XHRStatus');
+    return root ? root.firstElementChild : null;
+}
+
+function setXhrProgress(width, transition) {
+    var bar = xhrProgressBar();
+    if (!bar) { return; }
+    if (transition !== undefined) {
+        bar.style.webkitTransition = transition;
+    }
+    if (width !== undefined) {
+        bar.style.width = width;
+    }
+}
+
+function setCaptureNotice(text) {
+    var notice = rmEl('capture-notice');
+    if (notice) { notice.innerText = text || ''; }
+}
+
+function markUrlError(on) {
+    var urlEl = rmEl('url');
+    if (urlEl) { urlEl.style.backgroundColor = on ? '#FDD' : ''; }
+}
+
+function pushFormHistory(form) {
+    try {
+        var enc = encodeStateParam(form);
+        if (enc.length < 7500) {
+            history.pushState(null, null, '?' + enc);
+        } else {
+            history.pushState(null, null, '?session=1');
+            chrome.storage.session.set({ rmPendingForm: form });
+        }
+    } catch (e) {}
+}
+
 function rmOn(id, event, handler, options) {
     var el = rmEl(id);
     if (el) {
@@ -993,7 +1031,7 @@ function buildFormForPageSend(editedForm) {
 async function _applyHttpResponse(form, status, statusText, responseText, contentType) {
     var doctype, html, title;
     ui('tabs').enableTab(2);
-    ui('XHRStatus').__proto__.firstChild.style.width = '100%';
+    setXhrProgress('100%', undefined);
     ui('HTTPStatusText').__proto__.innerText = status + ' ' + (statusText || '');
     var _ct = contentType || '';
     var _respText = responseText || '';
@@ -1063,15 +1101,20 @@ async function _applyHttpResponse(form, status, statusText, responseText, conten
 
 function _sendViaPageContext(editedForm, tabId, onDone) {
     if (isPlaceholderBody(editedForm)) {
-        ui('url').__proto__.style.backgroundColor = '#FDD';
+        markUrlError(true);
         if (onDone) { onDone({ ok: false, error: 'Placeholder body' }); }
         return;
     }
     var payload = buildFetchPayload(buildFormForPageSend(editedForm), 'include');
     chrome.runtime.sendMessage({ action: 'pageFetch', tabId: tabId, payload: payload }, function (res) {
-        if (chrome.runtime.lastError || !res || !res.ok) {
-            ui('url').__proto__.style.backgroundColor = '#FDD';
-            if (onDone) { onDone(res || { ok: false }); }
+        if (chrome.runtime.lastError) {
+            markUrlError(true);
+            if (onDone) { onDone({ ok: false, error: chrome.runtime.lastError.message }); }
+            return;
+        }
+        if (!res || !res.ok) {
+            markUrlError(true);
+            if (onDone) { onDone(res || { ok: false, error: 'No response from page' }); }
             return;
         }
         var rhLines = [];
@@ -1086,6 +1129,106 @@ function _sendViaPageContext(editedForm, tabId, onDone) {
         }
         _applyHttpResponse(editedForm, res.status, res.statusText, res.body, res.contentType);
         if (onDone) { onDone(res); }
+    });
+}
+
+function _pageSendUnavailableReason(errText) {
+    var err = (errText || '').toString();
+    return /establish connection|Receiving end does not exist|No response from page|Could not establish/i.test(err);
+}
+
+function executeExtensionXhrSend(request, editedForm, repeatN, repeatDelay) {
+    var form;
+    var i;
+    try {
+        form = editedForm;
+        request.open(form.method, form.url);
+        for (i = 0; i < form.headers.length; i++) {
+            request.setRequestHeader(form.headers[i][0], form.headers[i][1]);
+        }
+        request.send(stringifyFormData(form));
+    } catch (e) {
+        markUrlError(true);
+        setCaptureNotice(e.message || 'Send failed');
+        return;
+    }
+    var repeatProg = document.getElementById('repeat-progress');
+    if (repeatN > 1) {
+        var repeatCount = 1;
+        repeatProg.innerText = repeatCount + '/' + repeatN;
+        var repeatTimer = setInterval(function () {
+            if (repeatCount >= repeatN) {
+                clearInterval(repeatTimer);
+                setTimeout(function () { repeatProg.innerText = ''; }, 2000);
+                return;
+            }
+            repeatCount++;
+            repeatProg.innerText = repeatCount + '/' + repeatN;
+            var r2 = new XMLHttpRequest();
+            r2.open(form.method, form.url);
+            for (var j = 0; j < form.headers.length; j++) {
+                try { r2.setRequestHeader(form.headers[j][0], form.headers[j][1]); } catch (e2) {}
+            }
+            r2.send(stringifyFormData(form));
+        }, repeatDelay);
+    } else if (repeatProg) {
+        repeatProg.innerText = '';
+    }
+}
+
+function trySendRequest(request, editedForm, repeatN, repeatDelay) {
+    var url = (editedForm.url || '').trim();
+    if (!url) {
+        markUrlError(true);
+        setCaptureNotice('Enter a URL before sending.');
+        return;
+    }
+    markUrlError(false);
+
+    var persistForm = normalizeForm({
+        method: editedForm.method,
+        url: editedForm.url,
+        headers: getEffectiveHeadersForSend(editedForm.headers),
+        data: editedForm.data,
+        type: editedForm.type || 'RM',
+        _tabId: _sourceTabId
+    });
+    pushFormHistory(persistForm);
+    chrome.runtime.sendMessage(editedForm);
+
+    function runExtensionSend(noticeMsg) {
+        if (noticeMsg) { setCaptureNotice(noticeMsg); }
+        executeExtensionXhrSend(request, editedForm, repeatN, repeatDelay);
+    }
+
+    if (_sourceTabId == null || !/^https?:/i.test(url)) {
+        runExtensionSend('');
+        return;
+    }
+
+    chrome.tabs.get(_sourceTabId, function (tab) {
+        if (chrome.runtime.lastError || !tab) {
+            _sourceTabId = null;
+            runExtensionSend('Logged tab closed — sending from extension context.');
+            return;
+        }
+        if (!/^https?:/i.test(tab.url || '')) {
+            _sourceTabId = null;
+            runExtensionSend('Cannot send via this tab — using extension context.');
+            return;
+        }
+        setXhrProgress('0', '0');
+        _sendViaPageContext(editedForm, _sourceTabId, function (res) {
+            if (res && res.ok) { return; }
+            var err = (res && res.error) ? res.error : 'Page send failed';
+            if (_pageSendUnavailableReason(err)) {
+                _sourceTabId = null;
+                runExtensionSend('Page script unavailable — reload the tab, or sending from extension.');
+                return;
+            }
+            markUrlError(true);
+            setCaptureNotice(err);
+        });
     });
 }
 
@@ -1255,7 +1398,7 @@ function loadFormIntoEditor(form) {
     for (i = 0; i < form.data.length; i++) {
         addRow('requestdata', form.data[i]);
     }
-    history.pushState(null, null, '?' + encodeStateParam(form));
+    pushFormHistory(form);
     _updateWsUi();
     return true;
 }
@@ -1410,7 +1553,7 @@ function normalizeForm(form) {
 }
 
 function parseQueryString() {
-    var i, form;
+    var form;
     var methodEl = rmEl('method');
     var urlEl = rmEl('url');
     var tabsWidget = rmEl('tabs') ? ui('tabs') : null;
@@ -1425,6 +1568,15 @@ function parseQueryString() {
     }
     _parseQueryRetries = 0;
 
+    if (location.search.indexOf('session=1') !== -1) {
+        chrome.storage.session.get('rmPendingForm', function (r) {
+            form = r.rmPendingForm || { method: 'GET', url: '', headers: [], data: [], type: 'RM' };
+            chrome.storage.session.remove('rmPendingForm');
+            applyLoadedForm(form);
+        });
+        return;
+    }
+
     try {
         if (location.search && location.search.length > 1) {
             form = decodeStateParam(location.search.substring(1));
@@ -1435,6 +1587,26 @@ function parseQueryString() {
         console.error('[Request Maker] Invalid request state in URL:', e);
         form = { method: 'GET', url: '', headers: [], data: [], type: 'RM' };
     }
+
+    if (!form.url) {
+        chrome.storage.session.get('rmPendingForm', function (r) {
+            if (r.rmPendingForm && r.rmPendingForm.url) {
+                form = r.rmPendingForm;
+                chrome.storage.session.remove('rmPendingForm');
+            }
+            applyLoadedForm(form);
+        });
+        return;
+    }
+
+    applyLoadedForm(form);
+}
+
+function applyLoadedForm(form) {
+    var i;
+    var tabsWidget = rmEl('tabs') ? ui('tabs') : null;
+    if (!tabsWidget) { return; }
+
     form = normalizeForm(form);
 
     tabsWidget.disableTab(1);
@@ -1486,10 +1658,22 @@ function parseQueryString() {
             noticeParts.push('Body is a capture placeholder — edit before send.');
         }
         if (_sourceTabId != null && /^https?:/i.test(form.url)) {
-            noticeParts.push('Send uses the logged tab (same cookies as capture).');
+            noticeParts.push('Send uses the logged tab when available (same cookies as capture).');
         }
         if (notice && noticeParts.length) {
             notice.innerText = noticeParts.join(' ');
+        }
+
+        if (_sourceTabId != null) {
+            chrome.tabs.get(_sourceTabId, function (tab) {
+                if (chrome.runtime.lastError || !tab) {
+                    _sourceTabId = null;
+                    setCaptureNotice('Original tab closed — Send uses extension context.');
+                } else if (!/^https?:/i.test(tab.url || '')) {
+                    _sourceTabId = null;
+                    setCaptureNotice('Cannot send via this tab type — using extension context.');
+                }
+            });
         }
 
         if (form.type === 'Beacon') {
@@ -1583,8 +1767,7 @@ ui.onReady(function () {
         request.addEventListener('readystatechange', async function () {
             var doctype, html, title;
 
-            ui('XHRStatus').__proto__.firstChild.style.webkitTransition = null;
-            ui('XHRStatus').__proto__.firstChild.style.width = this.readyState * 25 + '%';
+            setXhrProgress(this.readyState * 25 + '%', null);
 
             ui('url').__proto__.style.backgroundColor = '';
             switch (this.readyState) {
@@ -1686,75 +1869,21 @@ ui.onReady(function () {
             ui('url').__proto__.style.backgroundColor = '#FDD';
         });
 
-        ui('XHRStatus').__proto__.firstChild.style.webkitTransition = '0';
-        ui('XHRStatus').__proto__.firstChild.style.width = '0';
+        setXhrProgress('0', '0');
 
         var _sendDelay = Math.max(0, parseInt(document.getElementById('send-delay').value) || 0);
         function _doSend() {
             var editedForm;
+            var repeatN = Math.max(1, parseInt(document.getElementById('repeat-n').value) || 1);
+            var repeatDelay = Math.max(50, parseInt(document.getElementById('repeat-delay').value) || 500);
             try {
                 editedForm = getForm();
             } catch (e) {
-                ui('url').__proto__.style.backgroundColor = '#FDD';
+                markUrlError(true);
+                setCaptureNotice(e.message || 'Invalid request headers');
                 return;
             }
-            var persistForm = normalizeForm({
-                method: editedForm.method,
-                url: editedForm.url,
-                headers: getEffectiveHeadersForSend(editedForm.headers),
-                data: editedForm.data,
-                type: editedForm.type || 'RM',
-                _tabId: _sourceTabId
-            });
-            history.pushState(null, null, '?' + encodeStateParam(persistForm));
-            chrome.runtime.sendMessage(editedForm);
-
-            if (_sourceTabId != null && /^https?:/i.test(editedForm.url)) {
-                ui('XHRStatus').__proto__.firstChild.style.webkitTransition = '0';
-                ui('XHRStatus').__proto__.firstChild.style.width = '0';
-                _sendViaPageContext(editedForm, _sourceTabId);
-                return;
-            }
-
-            try {
-                form = editedForm;
-                request.open(form.method, form.url);
-                for (i = 0; i < form.headers.length; i++) {
-                    request.setRequestHeader(form.headers[i][0], form.headers[i][1]);
-                }
-                request.send(stringifyFormData(form));
-            } catch (e) {
-                ui('url').__proto__.style.backgroundColor = '#FDD';
-                return;
-            }
-            var repeatN = Math.max(1, parseInt(document.getElementById('repeat-n').value) || 1);
-            var repeatDelay = Math.max(50, parseInt(document.getElementById('repeat-delay').value) || 500);
-            var repeatProg = document.getElementById('repeat-progress');
-            if (repeatN > 1) {
-                var repeatCount = 1;
-                repeatProg.innerText = repeatCount + '/' + repeatN;
-                var repeatTimer = setInterval(function() {
-                    if (repeatCount >= repeatN) {
-                        clearInterval(repeatTimer);
-                        setTimeout(function() { repeatProg.innerText = ''; }, 2000);
-                        return;
-                    }
-                    repeatCount++;
-                    repeatProg.innerText = repeatCount + '/' + repeatN;
-                    if (_sourceTabId != null && /^https?:/i.test(editedForm.url)) {
-                        _sendViaPageContext(editedForm, _sourceTabId);
-                    } else {
-                        var r2 = new XMLHttpRequest();
-                        r2.open(form.method, form.url);
-                        for (var j = 0; j < form.headers.length; j++) {
-                            try { r2.setRequestHeader(form.headers[j][0], form.headers[j][1]); } catch (e2) {}
-                        }
-                        r2.send(stringifyFormData(form));
-                    }
-                }, repeatDelay);
-            } else {
-                repeatProg.innerText = '';
-            }
+            trySendRequest(request, editedForm, repeatN, repeatDelay);
         }
         if (_sendDelay > 0) {
             setTimeout(_doSend, _sendDelay);
